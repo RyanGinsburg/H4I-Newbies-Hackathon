@@ -27,4 +27,4 @@ dist-ssr
 venv/
 __pycache__/
 *.db
-backend/src/uploads/
+uploads/

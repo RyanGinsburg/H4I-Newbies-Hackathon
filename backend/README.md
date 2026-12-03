@@ -1,130 +1,112 @@
-# Sightshare feedback backend
+# Feedback backend
 
-A small Flask + SQLite API that saves responses from the site's `/feedback` page.
-It follows the layout from the Cornell AppDev backend course: `app.py` has the
-routes, and `db.py` has a `DatabaseDriver` class that runs the SQL.
+A small Flask + SQLite server that saves what people submit on the site's
+`/feedback` page.
 
-**Local only.** The `GET` routes return every response, and the database is a
-file on your computer. Don't deploy this as-is.
+- `backend/src/app.py`: the routes (what the website sends requests to)
+- `backend/src/db.py`: the SQL (creates the tables, saves and reads rows)
+- `backend/tests/seed.py`: fills the database with sample data
 
-## Files
+Run every command below **from the project root**. You need two terminals.
 
-```
-backend/
-├── src/
-│   ├── app.py            routes (Flask)
-│   ├── db.py             DatabaseDriver: creates tables, inserts, queries (sqlite3)
-│   ├── requirements.txt
-│   ├── feedback.db       created on first run (git-ignored)
-│   └── uploads/          chapter-report photos (git-ignored)
-└── tests/
-    └── seed.py           fills the database with sample data through the API
-```
+## First time
 
-## Tables
-
-| Table | One row per | Notes |
-|---|---|---|
-| `member_reflection` | anonymous member survey | |
-| `chapter_report` | event reported by a chapter leader | |
-| `report_photo` | uploaded photo | `REPORT_ID` is a foreign key to `chapter_report(ID)` (one report → many photos) |
-
-## Run it
-
-First time only:
+**Terminal 1: start the backend.** Leave it running.
 
 ```
-cd backend/src
 python3 -m venv venv
 . venv/bin/activate
-pip3 install -r requirements.txt
+pip3 install -r backend/src/requirements.txt
+python3 backend/src/app.py
 ```
 
-Every time, with two terminals:
+This creates an empty `feedback.db` in the project root.
+
+**Terminal 2: add sample data, then start the website.**
 
 ```
-# Terminal 1: the API on http://127.0.0.1:8000
-cd backend/src
 . venv/bin/activate
-python3 app.py
-
-# Terminal 2: the site on http://localhost:5173 (from the project root)
+python3 backend/tests/seed.py
+npm install
 npm run dev
 ```
 
-The site forwards `/api/...` requests to Flask (see `server.proxy` in
-`vite.config.js`). Open http://localhost:5173/feedback and submit the form.
+Open http://localhost:5173/feedback.
 
-## Sample data
+## Every time after that
 
-To start with a filled database instead of an empty one, run the seed script
-while `app.py` is running:
+**Terminal 1:**
 
 ```
-# Terminal 3, or terminal 2 before npm run dev
-cd backend/src
 . venv/bin/activate
-python3 ../tests/seed.py
+python3 backend/src/app.py
 ```
 
-It sends real requests to the API, the same way the website does. It adds
-7 chapter reports (8 photos taken from `src/assets`) and 16 member reflections.
-The data is identical for everyone. Most reflections match a report by school,
-date and activity, so join queries return results.
+**Terminal 2:**
 
-If the database already has data, the script stops instead of adding duplicates.
-Use `--force` to add the sample data anyway. To reset to just the sample data,
-stop `app.py`, delete `feedback.db` and `uploads/`, start `app.py` again, and
-re-run the script.
+```
+npm run dev
+```
+
+The sample data is still saved, so you don't need to run `seed.py` again.
+
+## Start over
+
+Stop the backend with **Ctrl+C**, then run:
+
+```
+rm -f feedback.db
+rm -rf uploads
+```
+
+Then follow "Every time after that". After the backend starts, run
+`python3 backend/tests/seed.py` in Terminal 2 to add the sample data again.
+
+## The tables
+
+The database has three tables.
+
+**`member_reflection`**: one row per anonymous member survey.
+Holds the school, event date, event type, rating (1–5), how long it lasted,
+whether it was their first activity, how prepared they felt, what went well,
+whether they'd volunteer again, and two optional comments.
+
+**`chapter_report`**: one row per event, submitted by a chapter leader.
+Holds the school, event date, event type, partner organization, number of
+volunteers, other totals (like money raised), rating (1–5), what went well, and
+whether the chapter would run it again.
+
+**`report_photo`**: one row per photo a chapter leader uploads.
+Each row has a `REPORT_ID` saying which report it belongs to. One report can
+have many photos. The image files are saved in the `uploads/` folder.
+
+Every table has an `ID` column that numbers its rows 1, 2, 3, and so on.
+Member reflections don't link to reports directly. To connect them, match on
+school, event date and event type.
 
 ## Routes
 
-| Method | Route | Body | Returns |
-|---|---|---|---|
-| GET | `/api/reflections/` | | `{"reflections": [...]}` |
-| POST | `/api/reflections/` | JSON | the new reflection, `201` |
-| GET | `/api/reports/` | | `{"reports": [...]}` |
-| POST | `/api/reports/` | JSON | the new report, `201` |
-| GET | `/api/reports/<id>/` | | the report and its `photos` |
-| POST | `/api/reports/<id>/photos/` | multipart, files under `photos` (JPG/PNG, max 10 per report) | `{"photos": [...]}`, `201` |
+| Method | Route | What it does |
+|---|---|---|
+| GET | `/api/reflections/` | list all member reflections |
+| POST | `/api/reflections/` | save a member reflection (JSON) |
+| GET | `/api/reports/` | list all chapter reports |
+| POST | `/api/reports/` | save a chapter report (JSON) |
+| GET | `/api/reports/<id>/` | one report and its photos |
+| POST | `/api/reports/<id>/photos/` | upload photos to a report (JPG/PNG, up to 10) |
 
-Errors come back as `{"error": "..."}`: `400` for missing or invalid fields, `404` if
-not found.
+While the backend is running, you can open the GET routes in your browser, for
+example http://127.0.0.1:8000/api/reports/.
 
-**Required fields.** Members: `school`, `event_date`, `activity`, `rating` (1–5),
-`duration`, `first_activity`, `prepared`, `went_well`, `again`. Leaders: `school`,
-`event_date`, `activity`, `volunteers` (≥ 0), `rating`, `went_well`, `again`.
+## Looking at the data
 
-Try it with curl (or Postman) while `app.py` is running. JSON requests need the
-`Content-Type` header:
-
-```
-curl -X POST http://127.0.0.1:8000/api/reports/ \
-  -H "Content-Type: application/json" \
-  -d '{"school":"Stuyvesant High School","event_date":"2026-11-20","activity":"Fundraiser","volunteers":12,"rating":5,"went_well":"Great turnout","again":"Yes"}'
-
-curl -F "photos=@photo.jpg" http://127.0.0.1:8000/api/reports/1/photos/
-
-curl http://127.0.0.1:8000/api/reports/1/
-```
-
-## Look at the data
-
-Open `backend/src/feedback.db` in [DB Browser for SQLite](https://sqlitebrowser.org/)
-or a SQLite VS Code extension. You can also use the terminal:
+Open `feedback.db` (in the project root) with
+[DB Browser for SQLite](https://sqlitebrowser.org/) or a SQLite extension in VS
+Code. You can also query it from the terminal:
 
 ```
-cd backend/src
 sqlite3 feedback.db "SELECT SCHOOL, ACTIVITY, RATING FROM member_reflection;"
-
-# Average member rating for each leader-reported event
-sqlite3 feedback.db "
-  SELECT r.SCHOOL, r.EVENT_DATE, r.ACTIVITY,
-         COUNT(m.ID) AS reflections, AVG(m.RATING) AS avg_rating
-  FROM chapter_report r
-  LEFT JOIN member_reflection m
-    ON m.SCHOOL = r.SCHOOL AND m.EVENT_DATE = r.EVENT_DATE AND m.ACTIVITY = r.ACTIVITY
-  GROUP BY r.ID;"
 ```
 
-To start over, stop `app.py`, delete `feedback.db` and `uploads/`, and run it again.
+This database is only on your computer, and anyone who can reach the server can
+read every response. Don't put this online as-is.
