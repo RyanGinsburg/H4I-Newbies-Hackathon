@@ -10,12 +10,15 @@ file on your computer. Don't deploy this as-is.
 ## Files
 
 ```
-backend/src/
-├── app.py            routes (Flask)
-├── db.py             DatabaseDriver: creates tables, inserts, queries (sqlite3)
-├── requirements.txt
-├── feedback.db       created on first run (git-ignored)
-└── uploads/          chapter-report photos (git-ignored)
+backend/
+├── src/
+│   ├── app.py            routes (Flask)
+│   ├── db.py             DatabaseDriver: creates tables, inserts, queries (sqlite3)
+│   ├── requirements.txt
+│   ├── feedback.db       created on first run (git-ignored)
+│   └── uploads/          chapter-report photos (git-ignored)
+└── tests/
+    └── seed.py           fills the database with sample data through the API
 ```
 
 ## Tables
@@ -51,6 +54,28 @@ npm run dev
 
 The site forwards `/api/...` requests to Flask (see `server.proxy` in
 `vite.config.js`). Open http://localhost:5173/feedback and submit the form.
+
+## Sample data
+
+To start with a filled database instead of an empty one, run the seed script
+while `app.py` is running:
+
+```
+# Terminal 3, or terminal 2 before npm run dev
+cd backend/src
+. venv/bin/activate
+python3 ../tests/seed.py
+```
+
+It sends real requests to the API, the same way the website does. It adds
+7 chapter reports (8 photos taken from `src/assets`) and 16 member reflections.
+The data is identical for everyone. Most reflections match a report by school,
+date and activity, so join queries return results.
+
+If the database already has data, the script stops instead of adding duplicates.
+Use `--force` to add the sample data anyway. To reset to just the sample data,
+stop `app.py`, delete `feedback.db` and `uploads/`, start `app.py` again, and
+re-run the script.
 
 ## Routes
 
