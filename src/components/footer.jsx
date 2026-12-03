@@ -42,6 +42,7 @@ const linkGroups = [
       { name: "Gallery", href: "/gallery" },
       { name: "Partnerships", href: "/partnerships" },
       { name: "Donate", href: "/donate" },
+      { name: "Feedback", href: "/feedback" },
     ],
   },
 ];
