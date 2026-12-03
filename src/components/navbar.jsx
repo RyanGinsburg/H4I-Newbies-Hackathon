@@ -12,10 +12,13 @@ const menuItems = [
   { name: "Gallery", href: "/gallery" },
   { name: "Partnerships", href: "/partnerships" },
   { name: "Donate", href: "/donate" },
+  { name: "Feedback", href: "/feedback" },
 ];
 
-const navLinks = menuItems.filter((item) => item.name !== "Donate");
-const cta = menuItems.find((item) => item.name === "Donate");
+const ctaNames = ["Donate", "Feedback"];
+const navLinks = menuItems.filter((item) => !ctaNames.includes(item.name));
+const donate = menuItems.find((item) => item.name === "Donate");
+const feedback = menuItems.find((item) => item.name === "Feedback");
 
 export const NavBar = () => {
   const [menuOpen, setMenuOpen] = React.useState(false);
@@ -71,17 +74,22 @@ export const NavBar = () => {
         </ul>
 
         <div className="flex items-center gap-2">
-          {/* CTA */}
+          {/* CTAs: Donate (outline) + Feedback (the one filled button) */}
           <Link
-            to={cta.href}
+            to={donate.href}
             className={cn(
-              "hidden rounded-[10px] border px-4 py-2 text-sm leading-none transition-colors sm:inline-flex",
-              isActive(cta.href)
-                ? "border-brand bg-brand text-ivory"
-                : "border-ash text-ink hover:bg-halo",
+              "hidden rounded-[10px] border px-4 py-2 text-sm leading-none text-ink transition-colors hover:bg-halo sm:inline-flex",
+              isActive(donate.href) ? "border-ink bg-halo" : "border-ash",
             )}
           >
-            {cta.name}
+            {donate.name}
+          </Link>
+          <Link
+            to={feedback.href}
+            aria-current={isActive(feedback.href) ? "page" : undefined}
+            className="inline-flex rounded-[10px] border border-brand bg-brand px-4 py-2 text-sm leading-none text-ivory transition-colors hover:border-brand-deep hover:bg-brand-deep"
+          >
+            {feedback.name}
           </Link>
 
           {/* Mobile toggle button */}

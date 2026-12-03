@@ -9,6 +9,7 @@ import Impacts from "./pages/impacts";
 import Chapters from "./pages/chapters";
 import Gallery from "./pages/gallery";
 import Donate from "./pages/donate";
+import Feedback from "./pages/feedback";
 
 function App() {
   return (
@@ -24,6 +25,7 @@ function App() {
           <Route path="/chapters" element={<Chapters />} />
           <Route path="/gallery" element={<Gallery />} />
           <Route path="/donate" element={<Donate />} />
+          <Route path="/feedback" element={<Feedback />} />
         </Routes>
       </main>
       <Footer />
