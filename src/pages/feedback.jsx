@@ -63,7 +63,10 @@ export default function Feedback() {
   const [customSchool, setCustomSchool] = useState(false);
   const [activity, setActivity] = useState("");
   const [photos, setPhotos] = useState([]);
-  const [status, setStatus] = useState("idle"); // idle | sending | sent
+  const [status, setStatus] = useState("idle"); // idle | sending | sent | error
+  const [error, setError] = useState("");
+  // Changing this key rebuilds the form with empty fields after a submit
+  const [formKey, setFormKey] = useState(0);
 
   const leader = role === "leader";
   const text = copy[role];
@@ -78,19 +81,29 @@ export default function Feedback() {
     event.preventDefault();
     setStatus("sending");
     const data = Object.fromEntries(new FormData(event.currentTarget));
-    if (leader) data.photos = photos.map((file) => file.name);
-    await submitFeedback(data);
+    try {
+      await submitFeedback(data, leader ? photos : []);
+    } catch (err) {
+      setError(err.message);
+      setStatus("error");
+      return;
+    }
+    // Clear the answers but keep the chosen role
+    setFormKey((k) => k + 1);
+    setCustomSchool(false);
+    setActivity("");
+    setPhotos([]);
     setStatus("sent");
     requestAnimationFrame(() =>
       document
-        .getElementById(id("success"))
+        .getElementById(id("status"))
         ?.scrollIntoView({ behavior: "smooth", block: "center" }),
     );
   };
 
   return (
     <section className="mx-auto w-full max-w-[720px] px-5 pt-9 pb-4 sm:px-8 md:pt-14">
-      <form onSubmit={handleSubmit}>
+      <form key={formKey} onSubmit={handleSubmit}>
         <Eyebrow className="mb-2.5">{text.eyebrow}</Eyebrow>
         <h1 className="heading mb-2 text-ink">{text.title}</h1>
         <p className="mb-[34px] text-base text-slate sm:mb-[43px]">{text.intro}</p>
@@ -126,14 +139,14 @@ export default function Feedback() {
           {customSchool && (
             <div className="mt-2.5 grid max-w-[530px] gap-2.5 sm:grid-cols-[minmax(0,2fr)_minmax(120px,1fr)]">
               <input
-                name="schoolName"
+                name="school_name"
                 aria-label="School name"
                 placeholder="School name"
                 required
                 className={inputClass}
               />
               <input
-                name="schoolState"
+                name="school_state"
                 aria-label="School state"
                 placeholder="State"
                 required
@@ -172,7 +185,7 @@ export default function Feedback() {
         {leader && <SectionTitle>Event basics</SectionTitle>}
 
         <Field label="When did this event take place?" id={id("date")}>
-          <input id={id("date")} name="date" type="date" required className={inputClass} />
+          <input id={id("date")} name="event_date" type="date" required className={inputClass} />
         </Field>
 
         <Field label={text.activity} group>
@@ -195,7 +208,7 @@ export default function Feedback() {
           <Field label="What type of event was it?" id={id("other")}>
             <input
               id={id("other")}
-              name="activityOther"
+              name="activity_other"
               placeholder="Type the event or activity"
               required
               className={inputClass}
@@ -236,7 +249,7 @@ export default function Feedback() {
             >
               <input
                 id={id("extra")}
-                name="otherTotals"
+                name="other_totals"
                 placeholder="e.g. $120 raised, 30 bracelets sold, 2 new members joined"
                 className={inputClass}
               />
@@ -270,7 +283,7 @@ export default function Feedback() {
             </Field>
 
             <Field label="Was this your first Sightshare activity?" group>
-              <PillGroup name="firstActivity" options={["Yes", "No"]} required />
+              <PillGroup name="first_activity" options={["Yes", "No"]} required />
             </Field>
 
             <Field label="I felt prepared for this activity" group>
@@ -287,7 +300,7 @@ export default function Feedback() {
           label="What went well at this event, and what could be improved for next time?"
           id={id("wentWell")}
         >
-          <textarea id={id("wentWell")} name="wentWell" required className={textareaClass} />
+          <textarea id={id("wentWell")} name="went_well" required className={textareaClass} />
         </Field>
 
         {leader ? (
@@ -321,23 +334,31 @@ export default function Feedback() {
               id={id("anythingElse")}
               optional
             >
-              <textarea id={id("anythingElse")} name="anythingElse" className={textareaClass} />
+              <textarea id={id("anythingElse")} name="anything_else" className={textareaClass} />
             </Field>
           </>
         )}
 
         <div className="mt-11 flex flex-col items-stretch gap-5 border-t border-rule pt-6 sm:flex-row sm:items-center sm:justify-end">
-          {status === "sent" && (
-            <p id={id("success")} role="status" className="text-[#385b5a] sm:mr-auto">
-              Thank you — your {text.noun} has been submitted.
-            </p>
-          )}
+          <div id={id("status")} role="status" className="sm:mr-auto">
+            {status === "sent" && (
+              <p className="text-[#385b5a]">
+                Thank you — your {text.noun} has been submitted.
+              </p>
+            )}
+            {status === "error" && (
+              <p className="text-destructive">
+                Couldn’t send your {text.noun} ({error}). Your answers are still
+                here — please try again.
+              </p>
+            )}
+          </div>
           <button
             type="submit"
             disabled={status === "sending"}
-            className="h-[46px] min-w-[186px] cursor-pointer rounded-[10px] bg-brand px-6 text-[15px] text-ivory transition-[background-color,transform] duration-150 hover:bg-brand-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:translate-y-px disabled:cursor-wait disabled:opacity-70"
+            className="h-[46px] min-w-[186px] shrink-0 cursor-pointer rounded-[10px] bg-brand px-6 text-[15px] text-ivory transition-[background-color,transform] duration-150 hover:bg-brand-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:translate-y-px disabled:cursor-wait disabled:opacity-70"
           >
-            Submit {text.noun}
+            {status === "sending" ? "Sending…" : `Submit ${text.noun}`}
           </button>
         </div>
       </form>
