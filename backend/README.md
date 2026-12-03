@@ -50,18 +50,6 @@ npm run dev
 
 The sample data is still saved, so you don't need to run `seed.py` again.
 
-## Start over
-
-Stop the backend with **Ctrl+C**, then run:
-
-```
-rm -f feedback.db
-rm -rf uploads
-```
-
-Then follow "Every time after that". After the backend starts, run
-`python3 backend/tests/seed.py` in Terminal 2 to add the sample data again.
-
 ## The tables
 
 The database has three tables.
@@ -97,16 +85,3 @@ school, event date and event type.
 
 While the backend is running, you can open the GET routes in your browser, for
 example http://127.0.0.1:8000/api/reports/.
-
-## Looking at the data
-
-Open `feedback.db` (in the project root) with
-[DB Browser for SQLite](https://sqlitebrowser.org/) or a SQLite extension in VS
-Code. You can also query it from the terminal:
-
-```
-sqlite3 feedback.db "SELECT SCHOOL, ACTIVITY, RATING FROM member_reflection;"
-```
-
-This database is only on your computer, and anyone who can reach the server can
-read every response. Don't put this online as-is.
