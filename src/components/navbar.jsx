@@ -78,14 +78,14 @@ export const NavBar = () => {
         </ul>
 
         <div className="flex items-center gap-2">
-          {/* Log in (quiet text link) for chapter admins */}
+          {/* Log in for chapter admins: outlined like Donate */}
           <Link
             to={login.href}
             aria-current={isActive(login.href) ? "page" : undefined}
             title={login.name}
             className={cn(
-              "hidden min-h-9 items-center gap-1.5 rounded-[10px] px-3 py-2 text-sm leading-none whitespace-nowrap transition-colors hover:bg-halo hover:text-ink sm:inline-flex",
-              isActive(login.href) ? "text-ink" : "text-smoke",
+              "hidden items-center gap-1.5 rounded-[10px] border px-4 py-2 text-sm leading-none whitespace-nowrap text-ink transition-colors hover:bg-halo sm:inline-flex lg:max-xl:px-2.5",
+              isActive(login.href) ? "border-ink bg-halo" : "border-ash",
             )}
           >
             <LockKeyhole size={14} strokeWidth={1.75} aria-hidden="true" />
