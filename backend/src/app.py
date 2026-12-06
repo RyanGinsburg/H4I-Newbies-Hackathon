@@ -1,7 +1,7 @@
 import json
 import os
 
-from flask import Flask, request
+from flask import Flask, request, send_from_directory
 from werkzeug.utils import secure_filename
 
 import db
@@ -150,7 +150,11 @@ def get_reports():
     """
     Endpoint for getting all chapter reports
     """
-    return success_response({"reports": DB.get_all_reports()})
+    reports = DB.get_all_reports()
+    photos = DB.get_all_photos()
+    for report in reports:
+        report["photos"] = photos.get(report["id"], [])
+    return success_response({"reports": reports})
 
 
 @app.route("/api/reports/", methods=["POST"])
@@ -237,6 +241,19 @@ def upload_report_photos(report_id):
         DB.insert_photo(report_id, file_path)
 
     return success_response({"photos": DB.get_photos_of_report(report_id)}, 201)
+
+
+# -- UPLOADED PHOTOS --------------------------------------------------------
+
+
+@app.route("/api/uploads/<path:file_name>")
+def get_upload(file_name):
+    """
+    Endpoint for viewing a photo a chapter leader uploaded. The dashboard
+    shows these next to each report. send_from_directory refuses paths that
+    try to leave the uploads folder.
+    """
+    return send_from_directory(os.path.abspath(UPLOAD_FOLDER), file_name)
 
 
 if __name__ == "__main__":

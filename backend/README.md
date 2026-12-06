@@ -78,10 +78,11 @@ school, event date and event type.
 |---|---|---|
 | GET | `/api/reflections/` | list all member reflections |
 | POST | `/api/reflections/` | save a member reflection (JSON) |
-| GET | `/api/reports/` | list all chapter reports |
+| GET | `/api/reports/` | list all chapter reports, each with its photos |
 | POST | `/api/reports/` | save a chapter report (JSON) |
 | GET | `/api/reports/<id>/` | one report and its photos |
 | POST | `/api/reports/<id>/photos/` | upload photos to a report (JPG/PNG, up to 10) |
+| GET | `/api/uploads/<file>` | view an uploaded photo (used by `/dashboard`) |
 
 While the backend is running, you can open the GET routes in your browser, for
 example http://127.0.0.1:8000/api/reports/.

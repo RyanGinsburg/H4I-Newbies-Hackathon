@@ -10,6 +10,7 @@ import Chapters from "./pages/chapters";
 import Gallery from "./pages/gallery";
 import Donate from "./pages/donate";
 import Feedback from "./pages/feedback";
+import Dashboard from "./pages/dashboard";
 
 function App() {
   return (
@@ -26,6 +27,7 @@ function App() {
           <Route path="/gallery" element={<Gallery />} />
           <Route path="/donate" element={<Donate />} />
           <Route path="/feedback" element={<Feedback />} />
+          <Route path="/dashboard" element={<Dashboard />} />
         </Routes>
       </main>
       <Footer />
