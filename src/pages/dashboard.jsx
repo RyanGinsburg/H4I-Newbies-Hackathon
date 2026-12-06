@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { RotateCw } from "lucide-react";
+import { LockKeyhole, RotateCw } from "lucide-react";
 import { Container, CtaLink, Eyebrow } from "@/components/ui/paper";
 import { Rise, Skeleton, SlidingTabs } from "@/components/dashboard/primitives";
 import { AttentionList, ChaptersView, EventsView, StatStrip, VoicesView } from "@/components/dashboard/views";
 import { ChapterDetail, EventDetail } from "@/components/dashboard/details";
 import { Sheet } from "@/components/dashboard/sheet";
+import { PasswordGate } from "@/components/dashboard/password-gate";
 import {
   RANGES,
   buildChapters,
@@ -14,6 +15,7 @@ import {
   buildVoices,
   formatDay,
   loadFeedback,
+  logout,
 } from "@/lib/dashboard";
 
 const TABS = ["chapters", "events", "voices"];
@@ -28,7 +30,8 @@ function useFeedback() {
     loadFeedback(controller.signal)
       .then((data) => setState({ status: "ready", data, error: "" }))
       .catch((err) => {
-        if (err.name !== "AbortError") setState({ status: "error", data: null, error: err.message });
+        if (err.name === "AbortError") return;
+        setState({ status: err.status === 401 ? "locked" : "error", data: null, error: err.message });
       });
     return () => controller.abort();
   }, [attempt]);
@@ -37,7 +40,12 @@ function useFeedback() {
     setState({ status: "loading", data: null, error: "" });
     setAttempt((n) => n + 1);
   };
-  return { ...state, retry };
+  const lock = async () => {
+    await logout().catch(() => {});
+    window.dispatchEvent(new Event("sightshare:auth"));
+    setState({ status: "locked", data: null, error: "" });
+  };
+  return { ...state, retry, lock };
 }
 
 export default function Dashboard() {
@@ -139,19 +147,40 @@ export default function Dashboard() {
             <h1 className="heading text-ink">How our chapters are doing</h1>
             <Summary derived={derived} status={feedback.status} />
           </Rise>
-          <Rise delay={40} className="shrink-0">
-            <SlidingTabs
-              label="Date range"
-              variant="pill"
-              value={range}
-              onChange={(id) => update({ range: id === "all" ? null : id }, { replace: true })}
-              options={RANGES.map((r) => ({ id: r.id, label: r.label }))}
-            />
-          </Rise>
+          {feedback.status !== "locked" && (
+            <Rise delay={40} className="flex shrink-0 items-center gap-2">
+              <SlidingTabs
+                label="Date range"
+                variant="pill"
+                value={range}
+                onChange={(id) => update({ range: id === "all" ? null : id }, { replace: true })}
+                options={RANGES.map((r) => ({ id: r.id, label: r.label }))}
+              />
+              {feedback.data && (
+                <button
+                  type="button"
+                  onClick={feedback.lock}
+                  aria-label="Lock dashboard"
+                  title="Lock dashboard"
+                  className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[10px] border border-ash text-slate transition-[background-color,color,transform] duration-150 hover:bg-halo hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:scale-[0.96] sm:size-[44px]"
+                >
+                  <LockKeyhole size={16} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              )}
+            </Rise>
+          )}
         </div>
 
         <div className="mt-8 md:mt-10" aria-live="polite" aria-busy={feedback.status === "loading"}>
           {feedback.status === "loading" && <LoadingState />}
+          {feedback.status === "locked" && (
+            <PasswordGate
+              onUnlock={() => {
+                window.dispatchEvent(new Event("sightshare:auth"));
+                feedback.retry();
+              }}
+            />
+          )}
           {feedback.status === "error" && <ErrorState message={feedback.error} onRetry={feedback.retry} />}
           {derived && feedback.data.reports.length + feedback.data.reflections.length === 0 && <EmptyState />}
           {derived && feedback.data.reports.length + feedback.data.reflections.length > 0 && (

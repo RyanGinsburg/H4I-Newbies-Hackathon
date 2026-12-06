@@ -10,18 +10,36 @@
 
 const UNREACHABLE = "couldn’t reach the server";
 
-async function getJson(url, signal) {
+async function request(url, { signal, body } = {}) {
   let response;
   try {
-    response = await fetch(url, { signal });
+    response = await fetch(url, {
+      signal,
+      credentials: "same-origin",
+      ...(body !== undefined && {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    });
   } catch (err) {
     if (err.name === "AbortError") throw err;
     throw new Error(UNREACHABLE);
   }
   const result = await response.json().catch(() => null);
-  if (!response.ok || result === null) throw new Error(result?.error || UNREACHABLE);
+  if (!response.ok || result === null) {
+    const error = new Error(result?.error || UNREACHABLE);
+    error.status = response.status; // 401 = the dashboard password is needed
+    throw error;
+  }
   return result;
 }
+
+const getJson = (url, signal) => request(url, { signal });
+
+/* The dashboard is behind one shared password, checked by the backend. */
+export const login = (password) => request("/api/auth/login/", { body: { password } });
+export const logout = () => request("/api/auth/logout/", { body: {} });
 
 export async function loadFeedback(signal) {
   const [{ reports }, { reflections }] = await Promise.all([

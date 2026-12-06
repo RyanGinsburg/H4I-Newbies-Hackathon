@@ -1,8 +1,9 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import Logo from "@/assets/ss-logo.png";
-import { Menu, X } from "lucide-react";
+import { LockKeyhole, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAdmin } from "@/lib/use-admin";
 
 const menuItems = [
   { name: "About Us", href: "/#about" },
@@ -24,6 +25,9 @@ export const NavBar = () => {
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [isScrolled, setIsScrolled] = React.useState(false);
   const { pathname } = useLocation();
+  const admin = useAdmin();
+  // Chapter admins log in to the dashboard; once logged in, it says so
+  const login = { name: admin ? "Dashboard" : "Log in", href: "/dashboard" };
 
   React.useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 50);
@@ -61,7 +65,7 @@ export const NavBar = () => {
               <Link
                 to={item.href}
                 className={cn(
-                  "text-sm underline-offset-[6px] transition-colors duration-150",
+                  "text-sm whitespace-nowrap underline-offset-[6px] transition-colors duration-150",
                   isActive(item.href)
                     ? "text-ink underline decoration-brand decoration-[1.5px]"
                     : "text-smoke hover:text-ink",
@@ -74,6 +78,21 @@ export const NavBar = () => {
         </ul>
 
         <div className="flex items-center gap-2">
+          {/* Log in (quiet text link) for chapter admins */}
+          <Link
+            to={login.href}
+            aria-current={isActive(login.href) ? "page" : undefined}
+            title={login.name}
+            className={cn(
+              "hidden min-h-9 items-center gap-1.5 rounded-[10px] px-3 py-2 text-sm leading-none whitespace-nowrap transition-colors hover:bg-halo hover:text-ink sm:inline-flex",
+              isActive(login.href) ? "text-ink" : "text-smoke",
+            )}
+          >
+            <LockKeyhole size={14} strokeWidth={1.75} aria-hidden="true" />
+            {/* Icon only where the desktop menu is tight (1024–1279px) */}
+            <span className="lg:max-xl:sr-only">{login.name}</span>
+          </Link>
+
           {/* CTAs: Donate (outline) + Feedback (the one filled button) */}
           <Link
             to={donate.href}
@@ -112,7 +131,7 @@ export const NavBar = () => {
         )}
       >
         <ul className="mx-auto max-w-[1200px] px-5 py-2 sm:px-8">
-          {menuItems.map((item) => (
+          {[...menuItems, login].map((item) => (
             <li key={item.name} className="border-b border-rule last:border-b-0">
               <Link
                 to={item.href}

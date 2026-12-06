@@ -14,12 +14,18 @@ database. Several member reflections match a chapter report (same school, date
 and activity), so JOIN queries between the tables return results.
 """
 
+import os
 import sys
 from pathlib import Path
 
 import requests
 
 BASE_URL = "http://127.0.0.1:8000"
+# Reading the database needs the dashboard password (see app.py)
+DASHBOARD_PASSWORD = os.environ.get("DASHBOARD_PASSWORD", "sightshare")
+
+# One session for every request, so the login cookie is sent along
+http = requests.Session()
 
 # Real Sightshare photos from the website, used as sample report uploads
 ASSETS = Path(__file__).resolve().parents[2] / "src" / "assets"
@@ -183,7 +189,7 @@ def post_json(path, body):
     Sends a JSON POST request and returns the response body. Stops the script
     if the server returns an error.
     """
-    response = requests.post(BASE_URL + path, json=body)
+    response = http.post(BASE_URL + path, json=body)
     if response.status_code != 201:
         sys.exit(f"POST {path} failed ({response.status_code}): {response.text}")
     return response.json()
@@ -198,7 +204,7 @@ def upload_photos(report_id, file_names):
         path = ASSETS / name
         mime = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
         files.append(("photos", (name, path.read_bytes(), mime)))
-    response = requests.post(f"{BASE_URL}/api/reports/{report_id}/photos/", files=files)
+    response = http.post(f"{BASE_URL}/api/reports/{report_id}/photos/", files=files)
     if response.status_code != 201:
         sys.exit(f"Photo upload failed ({response.status_code}): {response.text}")
     return response.json()["photos"]
@@ -208,8 +214,11 @@ def database_has_data():
     """
     Returns True if there are already reports or reflections in the database.
     """
-    reports = requests.get(BASE_URL + "/api/reports/").json()["reports"]
-    reflections = requests.get(BASE_URL + "/api/reflections/").json()["reflections"]
+    login = http.post(BASE_URL + "/api/auth/login/", json={"password": DASHBOARD_PASSWORD})
+    if login.status_code != 200:
+        sys.exit("The dashboard password was rejected. Set DASHBOARD_PASSWORD to the same value as the backend.")
+    reports = http.get(BASE_URL + "/api/reports/").json()["reports"]
+    reflections = http.get(BASE_URL + "/api/reflections/").json()["reflections"]
     return bool(reports or reflections)
 
 
