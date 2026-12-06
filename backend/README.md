@@ -69,6 +69,21 @@ password. Submitting feedback stays open to everyone.
   each time the server starts).
 - The lock button on the dashboard logs that browser out.
 
+## AI Insights (optional)
+
+The dashboard's **AI Insights** panel uses Claude to summarize the filtered
+responses and answer questions about them. It needs an Anthropic API key,
+which only ever lives on the server, in `backend/.env`. **Git ignores that
+file, so the key is never committed.** Add the key either way:
+
+- **On the dashboard:** open AI Insights, click the small key icon, paste the
+  key and save. The backend writes it to `backend/.env`.
+- **By hand:** `cp backend/.env.example backend/.env`, then put your key in it.
+
+Get a key at https://platform.claude.com (Settings → API keys). Each "Generate
+insights" or "Ask AI" click is one paid API call; nothing is sent until you
+click.
+
 ## The tables
 
 The database has three tables.
@@ -105,6 +120,10 @@ school, event date and event type.
 | GET | `/api/reports/<id>/` | one report and its photos 🔒 |
 | POST | `/api/reports/<id>/photos/` | upload photos to a report (JPG/PNG, up to 10) |
 | GET | `/api/uploads/<file>` | view an uploaded photo (used by `/dashboard`) 🔒 |
+| GET | `/api/ai/key/` | whether an Anthropic API key is saved (never returns the key) 🔒 |
+| POST | `/api/ai/key/` | save the key to `backend/.env` (JSON `{"key": ...}`, `""` removes it) 🔒 |
+| POST | `/api/ai/insights/` | AI summary of the given responses (JSON `{"report_ids": [...], "reflection_ids": [...]}`) 🔒 |
+| POST | `/api/ai/ask/` | ask the AI about the given responses (adds `question` and `history`) 🔒 |
 
 🔒 needs the dashboard password (log in first).
 
