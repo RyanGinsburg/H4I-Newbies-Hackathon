@@ -31,7 +31,8 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173/feedback.
+Open http://localhost:5173/feedback to submit feedback, or
+http://localhost:5173/dashboard to see it (password: `sightshare`, see below).
 
 ## Every time after that
 
@@ -49,6 +50,24 @@ npm run dev
 ```
 
 The sample data is still saved, so you don't need to run `seed.py` again.
+
+## The dashboard password
+
+`/dashboard` and every route that **reads** feedback are behind one shared
+password. Submitting feedback stays open to everyone.
+
+- The default password is `sightshare`, for local development only.
+- To set your own, start the backend with it, and give `seed.py` the same one:
+
+  ```
+  DASHBOARD_PASSWORD='something-long' python3 backend/src/app.py
+  DASHBOARD_PASSWORD='something-long' python3 backend/tests/seed.py
+  ```
+
+- Logging in sets a signed cookie that lasts 31 days. Set `SECRET_KEY` too if
+  you want logins to survive a server restart (otherwise a new key is made
+  each time the server starts).
+- The lock button on the dashboard logs that browser out.
 
 ## The tables
 
@@ -76,12 +95,19 @@ school, event date and event type.
 
 | Method | Route | What it does |
 |---|---|---|
-| GET | `/api/reflections/` | list all member reflections |
+| GET | `/api/auth/` | whether this browser is logged in to the dashboard |
+| POST | `/api/auth/login/` | log in with the dashboard password (JSON `{"password": ...}`) |
+| POST | `/api/auth/logout/` | log this browser out |
+| GET | `/api/reflections/` | list all member reflections 🔒 |
 | POST | `/api/reflections/` | save a member reflection (JSON) |
-| GET | `/api/reports/` | list all chapter reports |
+| GET | `/api/reports/` | list all chapter reports, each with its photos 🔒 |
 | POST | `/api/reports/` | save a chapter report (JSON) |
-| GET | `/api/reports/<id>/` | one report and its photos |
+| GET | `/api/reports/<id>/` | one report and its photos 🔒 |
 | POST | `/api/reports/<id>/photos/` | upload photos to a report (JPG/PNG, up to 10) |
+| GET | `/api/uploads/<file>` | view an uploaded photo (used by `/dashboard`) 🔒 |
 
-While the backend is running, you can open the GET routes in your browser, for
-example http://127.0.0.1:8000/api/reports/.
+🔒 needs the dashboard password (log in first).
+
+While the backend is running, you can open the GET routes in your browser
+after logging in on http://localhost:5173/dashboard, for example
+http://localhost:5173/api/reports/.

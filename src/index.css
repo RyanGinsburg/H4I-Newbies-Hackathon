@@ -175,3 +175,99 @@
   border-radius: 0;
   max-height: 100vh !important;
 }
+
+/* ------------------------------------------------------------------ */
+/* Chapter dashboard motion                                            */
+/* Entrances play once on mount. Reduced motion lands everything in    */
+/* place with nothing missing.                                         */
+/* ------------------------------------------------------------------ */
+@keyframes dash-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dash-swap {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dash-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes dash-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes dash-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes dash-sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+@keyframes dash-sheet-down {
+  from { transform: none; }
+  to { transform: translateY(100%); }
+}
+@keyframes dash-sheet-left {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+@keyframes dash-sheet-right {
+  from { transform: none; }
+  to { transform: translateX(100%); }
+}
+@keyframes dash-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+.dash-rise {
+  animation: dash-rise 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.dash-swap {
+  animation: dash-swap 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.dash-grow {
+  animation: dash-grow 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.dash-fade-in {
+  animation: dash-fade-in 200ms ease-out both;
+}
+.dash-fade-out {
+  animation: dash-fade-out 150ms ease-in both;
+}
+.dash-sheet-in {
+  animation: dash-sheet-up 300ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.dash-sheet-out {
+  animation: dash-sheet-down 200ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+@media (min-width: 768px) {
+  .dash-sheet-in {
+    animation-name: dash-sheet-left;
+  }
+  .dash-sheet-out {
+    animation-name: dash-sheet-right;
+  }
+}
+.dash-shimmer {
+  background: linear-gradient(90deg, var(--color-halo) 25%, #f1ede4 50%, var(--color-halo) 75%);
+  background-size: 200% 100%;
+  animation: dash-shimmer 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-rise,
+  .dash-swap,
+  .dash-grow,
+  .dash-fade-in,
+  .dash-sheet-in,
+  .dash-shimmer {
+    animation: none;
+  }
+  .dash-fade-out,
+  .dash-sheet-out {
+    animation-duration: 1ms;
+  }
+}

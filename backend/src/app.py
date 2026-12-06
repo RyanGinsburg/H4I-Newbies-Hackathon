@@ -1,7 +1,10 @@
+import hmac
 import json
 import os
+import time
+from functools import wraps
 
-from flask import Flask, request
+from flask import Flask, request, send_from_directory, session
 from werkzeug.utils import secure_filename
 
 import db
@@ -9,6 +12,14 @@ import db
 DB = db.DatabaseDriver()
 
 app = Flask(__name__)
+
+# The dashboard (/dashboard) is behind one shared password. Set your own with
+# the DASHBOARD_PASSWORD environment variable; the default is only for local
+# development. SECRET_KEY signs the login cookie; without it, a random key is
+# made at startup, so everyone is logged out when the server restarts.
+DASHBOARD_PASSWORD = os.environ.get("DASHBOARD_PASSWORD", "sightshare")
+app.secret_key = os.environ.get("SECRET_KEY") or os.urandom(32)
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 # Reject uploads bigger than 50 MB in total
 app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024
 
@@ -71,6 +82,57 @@ def to_int(value, low, high=None):
     return number
 
 
+def admin_only(route):
+    """
+    Lets a request through only if this browser has logged in with the
+    dashboard password. Used on every route that reads feedback.
+    """
+
+    @wraps(route)
+    def wrapper(*args, **kwargs):
+        if not session.get("admin"):
+            return failure_response("Dashboard password required", 401)
+        return route(*args, **kwargs)
+
+    return wrapper
+
+
+# -- DASHBOARD LOGIN ROUTES -------------------------------------------------
+
+
+@app.route("/api/auth/")
+def get_auth():
+    """
+    Endpoint for checking whether this browser is logged in to the dashboard
+    """
+    return success_response({"admin": bool(session.get("admin"))})
+
+
+@app.route("/api/auth/login/", methods=["POST"])
+def login():
+    """
+    Endpoint for logging in to the dashboard with the shared password.
+    Sets a signed, HttpOnly cookie that the read routes check.
+    """
+    body = read_body() or {}
+    password = body.get("password") or ""
+    if not hmac.compare_digest(str(password).encode(), DASHBOARD_PASSWORD.encode()):
+        time.sleep(0.5)  # slows down anyone guessing passwords
+        return failure_response("That password isn’t right", 401)
+    session["admin"] = True
+    session.permanent = True  # stays logged in for 31 days
+    return success_response({"admin": True})
+
+
+@app.route("/api/auth/logout/", methods=["POST"])
+def logout():
+    """
+    Endpoint for locking the dashboard again in this browser
+    """
+    session.pop("admin", None)
+    return success_response({"admin": False})
+
+
 # -- MEMBER REFLECTION ROUTES -----------------------------------------------
 
 REFLECTION_REQUIRED = [
@@ -87,6 +149,7 @@ REFLECTION_REQUIRED = [
 
 
 @app.route("/api/reflections/")
+@admin_only
 def get_reflections():
     """
     Endpoint for getting all member reflections
@@ -146,11 +209,16 @@ REPORT_REQUIRED = [
 
 
 @app.route("/api/reports/")
+@admin_only
 def get_reports():
     """
     Endpoint for getting all chapter reports
     """
-    return success_response({"reports": DB.get_all_reports()})
+    reports = DB.get_all_reports()
+    photos = DB.get_all_photos()
+    for report in reports:
+        report["photos"] = photos.get(report["id"], [])
+    return success_response({"reports": reports})
 
 
 @app.route("/api/reports/", methods=["POST"])
@@ -194,6 +262,7 @@ def create_report():
 
 
 @app.route("/api/reports/<int:report_id>/")
+@admin_only
 def get_report(report_id):
     """
     Endpoint for getting a chapter report and its photos
@@ -239,7 +308,23 @@ def upload_report_photos(report_id):
     return success_response({"photos": DB.get_photos_of_report(report_id)}, 201)
 
 
+# -- UPLOADED PHOTOS --------------------------------------------------------
+
+
+@app.route("/api/uploads/<path:file_name>")
+@admin_only
+def get_upload(file_name):
+    """
+    Endpoint for viewing a photo a chapter leader uploaded. The dashboard
+    shows these next to each report. send_from_directory refuses paths that
+    try to leave the uploads folder.
+    """
+    return send_from_directory(os.path.abspath(UPLOAD_FOLDER), file_name)
+
+
 if __name__ == "__main__":
+    if "DASHBOARD_PASSWORD" not in os.environ:
+        print(" * Dashboard password is the default, \"sightshare\". Set DASHBOARD_PASSWORD to change it.")
     # 127.0.0.1 = only this computer can reach the server (the course uses
     # 0.0.0.0, which also exposes it to everyone on your Wi-Fi network).
     app.run(host="127.0.0.1", port=8000, debug=True)

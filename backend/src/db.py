@@ -320,3 +320,17 @@ class DatabaseDriver(object):
             (report_id,),
         )
         return [{"id": row[0], "file_path": row[1]} for row in cursor]
+
+    def get_all_photos(self):
+        """
+        Using SQL, gets every photo grouped by the report it belongs to, as a
+        dictionary of report id -> list of photos. Lets the report list include
+        photos without one query per report.
+        """
+        cursor = self.conn.execute(
+            "SELECT ID, REPORT_ID, FILE_PATH FROM report_photo ORDER BY ID;"
+        )
+        photos = {}
+        for row in cursor:
+            photos.setdefault(row[1], []).append({"id": row[0], "file_path": row[2]})
+        return photos
