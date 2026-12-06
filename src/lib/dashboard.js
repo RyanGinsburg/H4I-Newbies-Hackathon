@@ -84,11 +84,12 @@ export const formatMonth = (value) => monthFormat.format(parseDay(value));
 
 export const RANGES = [
   { id: "all", label: "All time", days: null },
-  { id: "90", label: "90 days", days: 90 },
-  { id: "30", label: "30 days", days: 30 },
+  { id: "365", label: "Last 12 months", days: 365 },
+  { id: "90", label: "Last 90 days", days: 90 },
+  { id: "30", label: "Last 30 days", days: 30 },
 ];
 
-function inRange(dateValue, rangeId) {
+export function inRange(dateValue, rangeId) {
   const range = RANGES.find((r) => r.id === rangeId);
   if (!range?.days) return true;
   const start = new Date();
@@ -216,53 +217,215 @@ function chapterFlags(chapter) {
   return flags;
 }
 
-/** Organization-wide numbers for the stat strip. */
-export function buildTotals(events, chapters) {
-  const reflections = events.flatMap((e) => e.reflections);
-  const reported = events.filter((e) => e.reported);
-  return {
-    rating: average(reflections.map((r) => r.rating)),
-    reflectionCount: reflections.length,
-    eventCount: events.length,
-    reportedCount: reported.length,
-    volunteers: reported.reduce((sum, e) => sum + e.report.volunteers, 0),
-    chapterCount: chapters.length,
-    returnRate: share(reflections, (r) => r.again === "Yes"),
-    firstTimers: reflections.filter((r) => r.first_activity === "Yes").length,
-  };
-}
-
-/** Event count and member rating per activity type, most common first. */
-export function buildActivityMix(events) {
-  const mix = new Map();
-  for (const event of events) {
-    if (!mix.has(event.activity)) mix.set(event.activity, { activity: event.activity, events: [] });
-    mix.get(event.activity).events.push(event);
-  }
-  return [...mix.values()]
-    .map((row) => ({
-      activity: row.activity,
-      count: row.events.length,
-      rating: average(row.events.map((e) => e.rating).filter((r) => r !== null)),
-    }))
-    .sort((a, b) => b.count - a.count || a.activity.localeCompare(b.activity));
-}
-
-/** Every written member comment, with the event it came from. */
-export function buildVoices(events) {
-  return events.flatMap((event) =>
-    event.reflections.flatMap((r) =>
-      [
-        { id: `${r.id}-w`, kind: "Feedback", text: r.went_well },
-        r.learned && { id: `${r.id}-l`, kind: "What stuck", text: r.learned },
-        r.anything_else && { id: `${r.id}-a`, kind: "Anything else", text: r.anything_else },
-      ]
-        .filter(Boolean)
-        .map((voice) => ({ ...voice, rating: r.rating, event })),
-    ),
-  );
-}
-
 export const formatRating = (value) => (value === null ? "–" : value.toFixed(1));
 export const formatPercent = (value) => (value === null ? "–" : `${Math.round(value * 100)}%`);
 export const isLowRating = (value) => value !== null && value < LOW_RATING;
+
+/* ------------------------------------------------------------------ */
+/* Dashboard filters, responses and charts                             */
+/* ------------------------------------------------------------------ */
+
+/** The event types on the feedback form, in the form's order. */
+export const EVENT_TYPES = [
+  "Voice-letter drive",
+  "Glasses collection drive",
+  "Eye health campaign or class",
+  "Story interview",
+  "Fundraiser",
+  "Eye camp or screening",
+  "Direct volunteering",
+  "Other",
+];
+
+export const SOURCES = [
+  { id: "all", label: "All" },
+  { id: "leader", label: "Leader" },
+  { id: "volunteer", label: "Volunteer" },
+];
+
+/**
+ * Every report and reflection as one list of "responses", numbered R-001,
+ * R-002, … in the order they were submitted, newest first.
+ */
+export function buildResponses({ reports, reflections }) {
+  const all = [
+    ...reports.map((row) => ({ kind: "report", row })),
+    ...reflections.map((row) => ({ kind: "reflection", row })),
+  ].sort(
+    (a, b) =>
+      String(a.row.submitted_at).localeCompare(String(b.row.submitted_at)) ||
+      a.kind.localeCompare(b.kind) ||
+      a.row.id - b.row.id,
+  );
+  return all
+    .map(({ kind, row }, i) => ({
+      id: `R-${String(i + 1).padStart(3, "0")}`,
+      order: i,
+      kind,
+      row,
+      date: row.event_date,
+      school: row.school,
+      type: row.activity,
+      activity: activityLabel(row),
+      rating: row.rating,
+      eventKey: eventKey(row),
+    }))
+    .reverse();
+}
+
+/** Applies the filter bar to the responses. */
+export function filterResponses(responses, filters, { ignoreChapter = false } = {}) {
+  return responses.filter(
+    (r) =>
+      inRange(r.date, filters.range) &&
+      (filters.type === "all" || r.type === filters.type) &&
+      (filters.source === "all" || r.kind === (filters.source === "leader" ? "report" : "reflection")) &&
+      (ignoreChapter || filters.chapter === "all" || r.school === filters.chapter),
+  );
+}
+
+/** Splits responses back into the two tables buildEvents expects. */
+export const splitResponses = (responses) => ({
+  reports: responses.filter((r) => r.kind === "report").map((r) => r.row),
+  reflections: responses.filter((r) => r.kind === "reflection").map((r) => r.row),
+});
+
+/** Number of events per chapter, alphabetical. */
+export function eventsPerChapter(events) {
+  const counts = new Map();
+  for (const event of events) counts.set(event.school, (counts.get(event.school) ?? 0) + 1);
+  return [...counts]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Number of events of each type on the form ("Other" groups typed-in types). */
+export function eventsPerType(events) {
+  return EVENT_TYPES.map((type) => ({
+    type,
+    count: events.filter((e) => (e.report ?? e.reflections[0]).activity === type).length,
+  }));
+}
+
+/** Dollar amounts written in a report's totals, e.g. "$340 raised" → 340. */
+export function moneyIn(text) {
+  if (!text) return 0;
+  return [...String(text).matchAll(/\$\s?(\d[\d,]*(?:\.\d+)?)/g)].reduce(
+    (sum, m) => sum + Number(m[1].replace(/,/g, "")),
+    0,
+  );
+}
+
+const PREPARED_SCORE = {
+  "Strongly disagree": 1,
+  Disagree: 2,
+  Neutral: 3,
+  Agree: 4,
+  "Strongly agree": 5,
+};
+
+/** Numbers for the four stat cards. */
+export function buildStats(responses, events) {
+  const { reports, reflections } = splitResponses(responses);
+  return {
+    eventCount: events.length,
+    money: reports.reduce((sum, r) => sum + moneyIn(r.other_totals), 0),
+    reportCount: reports.length,
+    rating: average(responses.map((r) => r.rating)),
+    ratingCount: responses.length,
+    prepared: average(reflections.map((r) => PREPARED_SCORE[r.prepared]).filter(Boolean)),
+    preparedCount: reflections.length,
+  };
+}
+
+/**
+ * Leader totals are one free-text answer, like "$340 raised, 45 bracelets
+ * sold". The first part is the event's own total; the rest are other counts.
+ */
+export function splitTotals(text) {
+  if (!text) return { main: null, other: null };
+  const [main, ...rest] = String(text).split(",");
+  return { main: main.trim(), other: rest.join(",").trim() || null };
+}
+
+const STOP_WORDS = new Set(
+  `a about after again all also am an and any are as at be because been before being but by can could
+  did do does doing during each even ever every for from get got had has have having he her here him his how
+  i if in into is it its just know let like lot made make many maybe me more most much my need next no
+  not now of off on once one only or other our out over people really so some still such than that the their
+  them then there these they thing things this those through time to too up us very was way we well went were
+  what when where which while who will with would you your next i'd i'm it's we'd that's didn't wasn't
+  event events first`.split(/\s+/),
+);
+
+/** The most common words in members' and leaders' comments, for the word cloud. */
+export function commonWords(responses, limit = 14) {
+  const counts = new Map();
+  for (const { row } of responses) {
+    const text = [row.went_well, row.learned, row.anything_else].filter(Boolean).join(" ");
+    for (const raw of text.toLowerCase().match(/[a-z][a-z'’-]+/g) ?? []) {
+      const word = raw.replace(/’/g, "'").replace(/^'+|'+$/g, "");
+      if (word.length < 4 || STOP_WORDS.has(word)) continue;
+      counts.set(word, (counts.get(word) ?? 0) + 1);
+    }
+  }
+  return [...counts]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, limit)
+    .map(([text, count]) => ({ text: text[0].toUpperCase() + text.slice(1), count }));
+}
+
+/* ------------------------------------------------------------------ */
+/* CSV export                                                          */
+/* ------------------------------------------------------------------ */
+
+const CSV_COLUMNS = [
+  ["ID", (r) => r.id],
+  ["Response source", (r) => (r.kind === "report" ? "Chapter leader report" : "Individual reflection")],
+  ["Event date", (r) => r.date],
+  ["Chapter", (r) => r.school],
+  ["State", (r) => r.row.school_state],
+  ["Event type", (r) => r.activity],
+  ["Rating", (r) => r.rating],
+  ["What went well / what could improve", (r) => r.row.went_well],
+  ["Would do it again", (r) => r.row.again],
+  ["Duration", (r) => r.row.duration],
+  ["First activity", (r) => r.row.first_activity],
+  ["Felt prepared", (r) => r.row.prepared],
+  ["What they learned", (r) => r.row.learned],
+  ["Anything else", (r) => r.row.anything_else],
+  ["Partner organization", (r) => r.row.partner],
+  ["Volunteers", (r) => r.row.volunteers],
+  ["Totals", (r) => r.row.other_totals],
+  ["Submitted", (r) => r.row.submitted_at],
+];
+
+const csvCell = (value) => {
+  if (value === null || value === undefined) return "";
+  let text = String(value);
+  // Stop spreadsheet apps from running a comment that starts like a formula
+  if (/^[=+\-@]/.test(text)) text = `'${text}`;
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
+
+export function toCsv(responses) {
+  return [
+    CSV_COLUMNS.map(([name]) => csvCell(name)).join(","),
+    ...responses.map((r) => CSV_COLUMNS.map(([, get]) => csvCell(get(r))).join(",")),
+  ].join("\r\n");
+}
+
+/* ------------------------------------------------------------------ */
+/* AI Insights (backend/src/ai.py)                                     */
+/* ------------------------------------------------------------------ */
+
+const ids = (responses) => {
+  const { reports, reflections } = splitResponses(responses);
+  return { report_ids: reports.map((r) => r.id), reflection_ids: reflections.map((r) => r.id) };
+};
+
+export const getAiKey = () => request("/api/ai/key/");
+export const saveAiKey = (key) => request("/api/ai/key/", { body: { key } });
+export const getInsights = (responses) => request("/api/ai/insights/", { body: ids(responses) });
+export const askAi = (responses, question, history) =>
+  request("/api/ai/ask/", { body: { ...ids(responses), question, history } });

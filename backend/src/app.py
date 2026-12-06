@@ -7,6 +7,7 @@ from functools import wraps
 from flask import Flask, request, send_from_directory, session
 from werkzeug.utils import secure_filename
 
+import ai
 import db
 
 DB = db.DatabaseDriver()
@@ -306,6 +307,97 @@ def upload_report_photos(report_id):
         DB.insert_photo(report_id, file_path)
 
     return success_response({"photos": DB.get_photos_of_report(report_id)}, 201)
+
+
+# -- AI INSIGHTS ROUTES -----------------------------------------------------
+
+
+def selected_feedback(body):
+    """
+    The reports and reflections whose ids the dashboard sent (the ones that
+    match its filters), read from the database.
+    """
+    report_ids = {i for i in body.get("report_ids") or [] if isinstance(i, int)}
+    reflection_ids = {i for i in body.get("reflection_ids") or [] if isinstance(i, int)}
+    reports = [r for r in DB.get_all_reports() if r["id"] in report_ids]
+    reflections = [r for r in DB.get_all_reflections() if r["id"] in reflection_ids]
+    return reports, reflections
+
+
+def ai_route(work):
+    """
+    Runs work(reports, reflections, body) for an AI route and turns its
+    errors into JSON responses.
+    """
+    try:
+        body = json.loads(request.data)
+    except ValueError:
+        body = None
+    if not isinstance(body, dict):
+        return failure_response("Request body must be a JSON object", 400)
+    reports, reflections = selected_feedback(body)
+    if not reports and not reflections:
+        return failure_response("There’s no feedback to look at with these filters", 400)
+    try:
+        return success_response(work(reports, reflections, body))
+    except ai.AIError as e:
+        return failure_response(e.message, e.code)
+
+
+@app.route("/api/ai/key/")
+@admin_only
+def get_ai_key():
+    """
+    Endpoint for checking whether an Anthropic API key is set. Never returns
+    the key itself, only its last 4 characters.
+    """
+    return success_response(ai.key_status())
+
+
+@app.route("/api/ai/key/", methods=["POST"])
+@admin_only
+def set_ai_key():
+    """
+    Endpoint for saving the Anthropic API key to backend/.env (ignored by git).
+    Send {"key": ""} to remove it.
+    """
+    body = read_body()
+    if body is None:
+        return failure_response("Request body must be a JSON object", 400)
+    key = body.get("key") or ""
+    if key and (not key.startswith("sk-ant-") or any(c.isspace() for c in key)):
+        return failure_response("That doesn’t look like an Anthropic API key (they start with sk-ant-)", 400)
+    ai.save_key(key)
+    return success_response(ai.key_status())
+
+
+@app.route("/api/ai/insights/", methods=["POST"])
+@admin_only
+def get_ai_insights():
+    """
+    Endpoint for AI-written improvements, lessons, suggestions and themes for
+    the chosen reports and reflections.
+    """
+    return ai_route(lambda reports, reflections, body: ai.insights(reports, reflections))
+
+
+@app.route("/api/ai/ask/", methods=["POST"])
+@admin_only
+def ask_ai():
+    """
+    Endpoint for asking the AI a question about the chosen reports and
+    reflections. Expects {"question": ..., "history": [...], plus the ids}.
+    """
+
+    def work(reports, reflections, body):
+        question = clean(body.get("question"))
+        if not isinstance(question, str):
+            raise ai.AIError("Type a question first", 400)
+        history = body.get("history") if isinstance(body.get("history"), list) else []
+        history = [turn for turn in history if isinstance(turn, dict)]
+        return {"answer": ai.ask(reports, reflections, question[:2000], history)}
+
+    return ai_route(work)
 
 
 # -- UPLOADED PHOTOS --------------------------------------------------------

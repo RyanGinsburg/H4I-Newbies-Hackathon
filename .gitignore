@@ -31,3 +31,9 @@ uploads/
 
 # kymo audit output
 .kymo/
+
+# Secrets: the Anthropic API key for AI Insights lives in backend/.env.
+# Never commit it. backend/.env.example (no real key) is the template.
+.env
+.env.*
+!.env.example

@@ -9,6 +9,7 @@ import { prefersReducedMotion } from "@/lib/motion";
 /**
  * Accessible tab row whose selected indicator slides to the chosen option.
  * `variant="pill"` is a compact segmented control (used for the date range),
+ * `variant="solid"` is the same control with a filled blue thumb,
  * `variant="underline"` is a page-level tab row.
  */
 export function SlidingTabs({ options, value, onChange, label, variant = "underline", className }) {
@@ -37,7 +38,8 @@ export function SlidingTabs({ options, value, onChange, label, variant = "underl
     refs.current[next.id]?.focus();
   };
 
-  const pill = variant === "pill";
+  const solid = variant === "solid";
+  const pill = variant === "pill" || solid;
 
   return (
     <div
@@ -57,7 +59,11 @@ export function SlidingTabs({ options, value, onChange, label, variant = "underl
           aria-hidden="true"
           className={cn(
             "pointer-events-none absolute transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-            pill ? "top-[3px] bottom-[3px] left-0 rounded-[7px] bg-halo shadow-[inset_0_0_0_1px_var(--color-rule)]" : "-bottom-px left-0 h-[1.5px] bg-brand",
+            solid
+              ? "top-[3px] bottom-[3px] left-0 rounded-[7px] bg-brand"
+              : pill
+                ? "top-[3px] bottom-[3px] left-0 rounded-[7px] bg-halo shadow-[inset_0_0_0_1px_var(--color-rule)]"
+                : "-bottom-px left-0 h-[1.5px] bg-brand",
           )}
           style={{ width: thumb.width, transform: `translateX(${thumb.left}px)` }}
         />
@@ -80,7 +86,8 @@ export function SlidingTabs({ options, value, onChange, label, variant = "underl
               pill
                 ? "min-h-11 rounded-[7px] px-3.5 text-[13px] sm:min-h-9"
                 : "flex min-h-11 items-center gap-2 pb-px text-[15px]",
-              selected ? "text-ink" : "text-smoke hover:text-ink",
+              selected ? (solid ? "text-ivory" : "text-ink") : solid ? "text-slate hover:text-ink" : "text-smoke hover:text-ink",
+              solid && "px-5",
             )}
           >
             {option.label}
