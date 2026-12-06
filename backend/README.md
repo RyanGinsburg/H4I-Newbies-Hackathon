@@ -7,9 +7,19 @@ A small Flask + SQLite server that saves what people submit on the site's
 - `backend/src/db.py`: the SQL (creates the tables, saves and reads rows)
 - `backend/tests/seed.py`: fills the database with sample data
 
-Run every command below **from the project root**. You need two terminals.
+## Running it
 
-## First time
+From the project root, `npm run dev` starts the backend and the website
+together, and the first time it also makes `venv/`, installs
+`requirements.txt` and adds the sample data. That's all most people need:
+open http://localhost:5173/feedback to submit feedback, or
+http://localhost:5173/dashboard to see it (password: `sightshare`, see below).
+
+The rest of this section is for running the backend **by hand**, for example
+to restart only the backend. `npm run dev` notices a backend that is already
+running on port 8000 and won't start a second one.
+
+Run every command below **from the project root**, in two terminals.
 
 **Terminal 1: start the backend.** Leave it running.
 
@@ -22,34 +32,16 @@ python3 backend/src/app.py
 
 This creates an empty `feedback.db` in the project root.
 
-**Terminal 2: add sample data, then start the website.**
+**Terminal 2: add sample data (once), then start just the website.**
 
 ```
 . venv/bin/activate
 python3 backend/tests/seed.py
 npm install
-npm run dev
+npm run dev:web
 ```
 
-Open http://localhost:5173/feedback to submit feedback, or
-http://localhost:5173/dashboard to see it (password: `sightshare`, see below).
-
-## Every time after that
-
-**Terminal 1:**
-
-```
-. venv/bin/activate
-python3 backend/src/app.py
-```
-
-**Terminal 2:**
-
-```
-npm run dev
-```
-
-The sample data is still saved, so you don't need to run `seed.py` again.
+On Windows, activate with `venv\Scripts\activate` instead of `. venv/bin/activate`.
 
 ## The dashboard password
 

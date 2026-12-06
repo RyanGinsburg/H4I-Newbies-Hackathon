@@ -310,8 +310,8 @@ function ErrorState({ message, onRetry }) {
     <div role="alert" className="rounded-[10px] border border-rule bg-halo/60 px-6 py-10 text-center sm:px-10">
       <h2 className="title text-ink">The dashboard couldn’t load</h2>
       <p className="mx-auto mt-2 max-w-[48ch] text-[15px] text-slate">
-        We {message}. If you’re running the site locally, start the feedback backend (see backend/README.md) and try
-        again.
+        We {message}. If you’re running the site locally, start it with <code className="text-ink">npm run dev</code>,
+        which starts the feedback backend too, and try again.
       </p>
       <button
         type="button"
