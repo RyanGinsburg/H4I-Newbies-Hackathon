@@ -213,7 +213,7 @@ function Photos({ photos, alt }) {
             src={photoUrl(photo)}
             alt={`${alt}, photo ${i + 1}`}
             loading="lazy"
-            className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
           />
         </a>
       ))}
@@ -252,7 +252,7 @@ function Reflection({ reflection: r, index }) {
       <div
         id={id}
         className={cn(
-          "grid transition-[grid-template-rows] duration-250 ease-out motion-reduce:transition-none",
+          "grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none",
           open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
         )}
       >
@@ -332,7 +332,7 @@ export function ChapterDetail({ chapter, onOpenEvent }) {
                   size={16}
                   strokeWidth={1.75}
                   aria-hidden="true"
-                  className="shrink-0 text-smoke transition-transform duration-150 group-hover:translate-x-0.5"
+                  className="shrink-0 text-smoke transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
                 />
               </button>
             </li>

@@ -223,25 +223,22 @@
 }
 
 .dash-rise {
-  animation: dash-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.dash-row {
-  animation: dash-fade-in 360ms ease-out both;
+  animation: dash-rise 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .dash-swap {
-  animation: dash-swap 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: dash-swap 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .dash-grow {
-  animation: dash-grow 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: dash-grow 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .dash-fade-in {
-  animation: dash-fade-in 240ms ease-out both;
+  animation: dash-fade-in 200ms ease-out both;
 }
 .dash-fade-out {
-  animation: dash-fade-out 180ms ease-in both;
+  animation: dash-fade-out 150ms ease-in both;
 }
 .dash-sheet-in {
-  animation: dash-sheet-up 340ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: dash-sheet-up 300ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 .dash-sheet-out {
   animation: dash-sheet-down 200ms cubic-bezier(0.4, 0, 1, 1) both;
@@ -262,7 +259,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dash-rise,
-  .dash-row,
   .dash-swap,
   .dash-grow,
   .dash-fade-in,

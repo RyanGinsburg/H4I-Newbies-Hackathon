@@ -56,7 +56,7 @@ export function SlidingTabs({ options, value, onChange, label, variant = "underl
         <span
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            "pointer-events-none absolute transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
             pill ? "top-[3px] bottom-[3px] left-0 rounded-[7px] bg-halo shadow-[inset_0_0_0_1px_var(--color-rule)]" : "-bottom-px left-0 h-[1.5px] bg-brand",
           )}
           style={{ width: thumb.width, transform: `translateX(${thumb.left}px)` }}
@@ -76,9 +76,9 @@ export function SlidingTabs({ options, value, onChange, label, variant = "underl
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(option.id)}
             className={cn(
-              "relative z-[1] cursor-pointer whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+              "relative z-[1] cursor-pointer whitespace-nowrap transition-[color,transform] duration-150 active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
               pill
-                ? "min-h-9 rounded-[7px] px-3.5 text-[13px]"
+                ? "min-h-11 rounded-[7px] px-3.5 text-[13px] sm:min-h-9"
                 : "flex min-h-11 items-center gap-2 pb-px text-[15px]",
               selected ? "text-ink" : "text-smoke hover:text-ink",
             )}
@@ -156,7 +156,7 @@ export function RatingMeter({ value, className, size = "md" }) {
             )}
           >
             <span
-              className="absolute inset-y-0 left-0 bg-brand transition-[width] duration-500 ease-out motion-reduce:transition-none"
+              className="absolute inset-y-0 left-0 bg-brand transition-[width] duration-300 ease-out motion-reduce:transition-none"
               style={{ width: `${fill * 100}%` }}
             />
           </span>

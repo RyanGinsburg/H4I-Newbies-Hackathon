@@ -108,7 +108,7 @@ export function AttentionList({ chapters, onOpenChapter }) {
       </div>
       <ul className="px-2 pb-2 sm:px-3">
         {shown.map((chapter, i) => (
-          <Rise as="li" key={chapter.name} delay={i * 40}>
+          <Rise as="li" key={chapter.name} delay={i * 30}>
             <button
               type="button"
               onClick={() => onOpenChapter(chapter.name)}
@@ -123,7 +123,7 @@ export function AttentionList({ chapters, onOpenChapter }) {
                 size={16}
                 strokeWidth={1.75}
                 aria-hidden="true"
-                className="shrink-0 text-smoke transition-transform duration-150 group-hover:translate-x-0.5"
+                className="shrink-0 text-smoke transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
               />
             </button>
           </Rise>
@@ -260,7 +260,7 @@ export function ChaptersView({ chapters, onOpenChapter }) {
                     size={16}
                     strokeWidth={1.75}
                     aria-hidden="true"
-                    className="text-ash transition-[transform,color] duration-150 group-hover:translate-x-0.5 group-hover:text-ink"
+                    className="text-ash transition-[transform,color] duration-150 group-hover:translate-x-0.5 motion-reduce:transition-colors motion-reduce:group-hover:translate-x-0 group-hover:text-ink"
                   />
                 </td>
               </tr>
@@ -380,7 +380,7 @@ export function EventsView({ events, onOpenEvent }) {
                       size={16}
                       strokeWidth={1.75}
                       aria-hidden="true"
-                      className="shrink-0 text-ash transition-[transform,color] duration-150 group-hover:translate-x-0.5 group-hover:text-ink"
+                      className="shrink-0 text-ash transition-[transform,color] duration-150 group-hover:translate-x-0.5 motion-reduce:transition-colors motion-reduce:group-hover:translate-x-0 group-hover:text-ink"
                     />
                   </button>
                 </li>
@@ -396,7 +396,7 @@ export function EventsView({ events, onOpenEvent }) {
         </h3>
         <p className="mt-1 text-[13px] text-smoke">Events by type, with the average member rating</p>
         <ul className="mt-4 grid gap-3.5">
-          {mix.map((row, i) => (
+          {mix.map((row) => (
             <li key={row.activity}>
               <div className="flex items-baseline justify-between gap-3 text-[13px]">
                 <span className="truncate text-ink">{row.activity}</span>
@@ -407,7 +407,7 @@ export function EventsView({ events, onOpenEvent }) {
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-rule" aria-hidden="true">
                 <span
                   className="dash-grow block h-full origin-left rounded-full bg-brand"
-                  style={{ width: `${(row.count / mix[0].count) * 100}%`, animationDelay: `${i * 50}ms` }}
+                  style={{ width: `${(row.count / mix[0].count) * 100}%` }}
                 />
               </div>
             </li>
@@ -449,7 +449,7 @@ export function VoicesView({ voices, onOpenEvent }) {
               setLimit(8);
             }}
             className={cn(
-              "min-h-9 cursor-pointer rounded-full border px-3.5 text-[13px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:scale-[0.97]",
+              "min-h-11 cursor-pointer rounded-full border px-3.5 sm:min-h-9 text-[13px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:scale-[0.97]",
               filter === f.id ? "border-brand bg-[#f3f7fc] text-brand-deep" : "border-ash text-slate hover:border-brand hover:text-ink",
             )}
           >
